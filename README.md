@@ -1,4 +1,19 @@
 # face.evoLVe: High-Performance Face Recognition Library based on PaddlePaddle & PyTorch
+
+> **Origin**: This repository is a mirror of the local folder `face.evoLVe` from `W:\ilanaveh\code\face.evoLVe`.
+>
+> **Fork Information**: This is a fork of the original [face.evoLVe](https://github.com/ZhaoJ9014/face.evoLVe) by Jian Zhao (Learning and Vision Group, NUS). The upstream repository is tracked via the `upstream` remote.
+>
+> **Key Modifications in This Fork**:
+> - **Variable Blur Training**: Added support for training with variable Gaussian blur (configurable `BLUR_MAX`), enabling models to be robust to different blur levels. Includes `GaussianBlurRand` transform and logic to handle variable blur ranges during training and validation.
+> - **ArcFace Enhancements**: Added margin and scale parameters to ArcFace head (configurable via `cfg.MARGIN` and `cfg.SCALE`).
+> - **Watchdog Mechanism**: Added early stopping if accuracy is zero at the end of first epoch (prevents wasted compute on failed runs).
+> - **Conditional Blur Logic**: Fixed conditional to allow variable-blur not starting from zero (e.g., blur range 4-8).
+> - **Evaluation Scripts**: Added `eval/eval_face.evolve.py` for comprehensive model evaluation across blur levels.
+> - **Configuration Extensions**: Extended `config.py` with new parameters for blur control, margin, scale, and evaluation settings.
+>
+> These modifications focus on training face recognition models that are robust to input image blur variations, with applications in real-world scenarios where image quality varies.
+
 * Evolve to be more comprehensive, effective and efficient for face related analytics \& applications! ([WeChat News](https://mp.weixin.qq.com/s/V8VoyMqVvjblH358ozcWEg))
 * About the name:
   * "face" means this repo is dedicated for face related analytics \& applications.
