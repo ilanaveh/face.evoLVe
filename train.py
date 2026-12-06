@@ -63,6 +63,7 @@ def main(args):
     BLUR = cfg['BLUR'] if 'BLUR' in cfg else 0
     BLUR_MAX = cfg['BLUR_MAX'] if 'BLUR_MAX' in cfg else 0
     PRINT_COSINE = cfg['PRINT_COSINE'] if 'PRINT_COSINE' in cfg else False
+    SAVE_CHECKPOINT_EVERY = cfg['SAVE_CHECKPOINT_EVERY'] if 'SAVE_CHECKPOINT_EVERY' in cfg else None
 
     print("=" * 60)
     print(f"{LOG_ROOT.split('/')[-1]}")
@@ -336,6 +337,15 @@ def main(args):
             'head_state_dict': head_state_dict,
             'optimizer': OPTIMIZER.state_dict(),
         }, filename=save_checkpoint_file_name)
+
+        if (SAVE_CHECKPOINT_EVERY is not None) and (((epoch + 1) % SAVE_CHECKPOINT_EVERY) == 0):
+            save_checkpoint({
+                'epoch': epoch + 1,
+                'backbone_state_dict': backbone_state_dict,
+                'head_state_dict': head_state_dict,
+                'optimizer': OPTIMIZER.state_dict(),
+            }, filename=save_checkpoint_file_name.replace('.pth', f'_epoch{epoch+1}.pth'))
+
         print("=" * 60)
 
 

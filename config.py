@@ -6,7 +6,7 @@ cfg_blurs = {
     17: 4, 18: 8, 19: 16, 20: 0, 21: 0, 22: 0, 23: 8, 24: 16, 25: 8, 26: 0, 27: 0, 28: 2, 29: 4, 30: 8, 31: 16,
     32: 0, 33: 0, 34: 2, 35: 4, 36: 8, 37: 16, 38: 0, 39: 0, 40: 0, 41: 0, 42: 4, 43: 8, 44: 16, 45: 12, 46: 12,
     47: [4, 8], 48: [6, 8], 49: [4, 12], 50: [6, 12], 51: [8, 12], 52: [8, 16], 53: [2, 8], 54: [2, 12], 55: [12, 16],
-    56: [2, 8], 57: [2, 16],
+    56: [2, 8], 57: [2, 16], 58: 8, 59: 0, 60: 8,
 }
 
 configurations = {
@@ -72,6 +72,9 @@ configurations = {
     # 55 - Blur 12-16, copied config 44 (2 workers, blur=0-16, changed BLUR=12.
     # 56 - Blur 2-8 (same as 53, with suffix '_rep').
     # 57 - Blur 2-16, copied config 54 (2 workers, blur=2-12), changed BLUR_MAX=16.
+    # 58 - Blur 8, copied config 30, but add SAVE_CHECKPOINT_EVERY=10, and suf "save_checkpoints".
+    # 59 - Blur 0, copied config 12, but add SAVE_CHECKPOINT_EVERY=10, and suf "save_checkpoints".
+    # 60 - Blur 0-8, copied config 43, but add SAVE_CHECKPOINT_EVERY=10, and suf "save_checkpoints".
 
     1: dict(
         SEED = 1337, # random seed for reproduce results
@@ -1980,6 +1983,109 @@ configurations = {
         NUM_WORKERS = 2,
         BLUR = cfg_blurs[57][0],
         BLUR_MAX = cfg_blurs[57][1],
+    ),
+
+    58: dict(
+        SEED = 1337, # random seed for reproduce results
+
+        DATA_ROOT = '/home/projects/bagon/ilanaveh/data', # the parent root where your train/val/test data are stored
+        MODEL_ROOT = '/home/projects/bagon/ilanaveh/code/face.evoLVe/model', # the root to buffer your checkpoints
+        LOG_ROOT = f'/home/projects/bagon/ilanaveh/code/face.evoLVe/log/IR_SE_50_ArcFace_Blur{cfg_blurs[58]}_save_checkpoints', # the root to log your train/val status
+        BACKBONE_RESUME_ROOT = f'/home/projects/bagon/ilanaveh/code/face.evoLVe/model/IR_SE_50_ArcFace_Blur{cfg_blurs[58]}_save_checkpoints', # the root to resume training from a saved checkpoint
+        HEAD_RESUME_ROOT = f'/home/projects/bagon/ilanaveh/code/face.evoLVe/model/IR_SE_50_ArcFace_Blur{cfg_blurs[58]}_save_checkpoints', # the root to resume training from a saved checkpoint
+
+        BACKBONE_NAME = 'IR_SE_50', # support: ['ResNet_50', 'ResNet_101', 'ResNet_152', 'IR_50', 'IR_101', 'IR_152', 'IR_SE_50', 'IR_SE_101', 'IR_SE_152']
+        HEAD_NAME = 'ArcFace', # support:  ['Softmax', 'ArcFace', 'CosFace', 'SphereFace', 'Am_softmax']
+        LOSS_NAME = 'Focal', # support: ['Focal', 'Softmax']
+
+        INPUT_SIZE = [112, 112], # support: [112, 112] and [224, 224]
+        RGB_MEAN = [0.5, 0.5, 0.5], # for normalize inputs to [-1, 1]
+        RGB_STD = [0.5, 0.5, 0.5],
+        EMBEDDING_SIZE = 512, # feature dimension
+        BATCH_SIZE = 512,
+        DROP_LAST = True, # whether drop the last batch to ensure consistent batch_norm statistics
+        LR = 0.1, # initial LR
+        NUM_EPOCH = 120, # total epoch number (use the firt 1/25 epochs to warm up)  *-- change from 125
+        WEIGHT_DECAY = 5e-4, # do not apply to batch_norm parameters
+        MOMENTUM = 0.9,
+        STAGES = [30, 60, 90], # epoch stages to decay learning rate  *-- Change from [35, 65, 95]
+
+        DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu"),
+        MULTI_GPU = True, # flag to use multiple GPUs; if you choose to train with single GPU, you should first run "export CUDA_VISILE_DEVICES=device_id" to specify the GPU card you want to use
+        GPU_ID = [0, 1, 2, 3], # specify your GPU ids  *-- Original: [0, 1, 2, 3]; for debugging - change to [0]
+        PIN_MEMORY = True,
+        NUM_WORKERS = 2,
+        BLUR = cfg_blurs[58],
+        SAVE_CHECKPOINT_EVERY=10,
+    ),
+
+    59: dict(
+        SEED = 1337, # random seed for reproduce results
+
+        DATA_ROOT = '/home/projects/bagon/ilanaveh/data', # the parent root where your train/val/test data are stored
+        MODEL_ROOT = '/home/projects/bagon/ilanaveh/code/face.evoLVe/model', # the root to buffer your checkpoints
+        LOG_ROOT = f'/home/projects/bagon/ilanaveh/code/face.evoLVe/log/IR_SE_50_ArcFace_Blur{cfg_blurs[59]}_save_checkpoints', # the root to log your train/val status
+        BACKBONE_RESUME_ROOT = f'/home/projects/bagon/ilanaveh/code/face.evoLVe/model/IR_SE_50_ArcFace_Blur{cfg_blurs[59]}_save_checkpoints', # the root to resume training from a saved checkpoint
+        HEAD_RESUME_ROOT = f'/home/projects/bagon/ilanaveh/code/face.evoLVe/model/IR_SE_50_ArcFace_Blur{cfg_blurs[59]}_save_checkpoints', # the root to resume training from a saved checkpoint
+
+        BACKBONE_NAME = 'IR_SE_50', # support: ['ResNet_50', 'ResNet_101', 'ResNet_152', 'IR_50', 'IR_101', 'IR_152', 'IR_SE_50', 'IR_SE_101', 'IR_SE_152']
+        HEAD_NAME = 'ArcFace', # support:  ['Softmax', 'ArcFace', 'CosFace', 'SphereFace', 'Am_softmax']
+        LOSS_NAME = 'Focal', # support: ['Focal', 'Softmax']
+
+        INPUT_SIZE = [112, 112], # support: [112, 112] and [224, 224]
+        RGB_MEAN = [0.5, 0.5, 0.5], # for normalize inputs to [-1, 1]
+        RGB_STD = [0.5, 0.5, 0.5],
+        EMBEDDING_SIZE = 512, # feature dimension
+        BATCH_SIZE = 512,
+        DROP_LAST = True, # whether drop the last batch to ensure consistent batch_norm statistics
+        LR = 0.1, # initial LR
+        NUM_EPOCH = 120, # total epoch number (use the firt 1/25 epochs to warm up)  *-- change from 125
+        WEIGHT_DECAY = 5e-4, # do not apply to batch_norm parameters
+        MOMENTUM = 0.9,
+        STAGES = [30, 60, 90], # epoch stages to decay learning rate  *-- Change from [35, 65, 95]
+
+        DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu"),
+        MULTI_GPU = True, # flag to use multiple GPUs; if you choose to train with single GPU, you should first run "export CUDA_VISILE_DEVICES=device_id" to specify the GPU card you want to use
+        GPU_ID = [0, 1, 2, 3], # specify your GPU ids  *-- Original: [0, 1, 2, 3]; for debugging - change to [0]
+        PIN_MEMORY = True,
+        NUM_WORKERS = 2,
+        BLUR = cfg_blurs[59],
+        SAVE_CHECKPOINT_EVERY=10,
+    ),
+
+    60: dict(
+        SEED = 1337, # random seed for reproduce results
+
+        DATA_ROOT = '/home/projects/bagon/ilanaveh/data', # the parent root where your train/val/test data are stored
+        MODEL_ROOT = '/home/projects/bagon/ilanaveh/code/face.evoLVe/model', # the root to buffer your checkpoints
+        LOG_ROOT = f'/home/projects/bagon/ilanaveh/code/face.evoLVe/log/IR_SE_50_ArcFace_Blur0-{cfg_blurs[60]}_save_checkpoints', # the root to log your train/val status
+        BACKBONE_RESUME_ROOT = f'/home/projects/bagon/ilanaveh/code/face.evoLVe/model/IR_SE_50_ArcFace_Blur0-{cfg_blurs[60]}_save_checkpoints', # the root to resume training from a saved checkpoint
+        HEAD_RESUME_ROOT = f'/home/projects/bagon/ilanaveh/code/face.evoLVe/model/IR_SE_50_ArcFace_Blur0-{cfg_blurs[60]}_save_checkpoints', # the root to resume training from a saved checkpoint
+
+        BACKBONE_NAME = 'IR_SE_50', # support: ['ResNet_50', 'ResNet_101', 'ResNet_152', 'IR_50', 'IR_101', 'IR_152', 'IR_SE_50', 'IR_SE_101', 'IR_SE_152']
+        HEAD_NAME = 'ArcFace', # support:  ['Softmax', 'ArcFace', 'CosFace', 'SphereFace', 'Am_softmax']
+        LOSS_NAME = 'Focal', # support: ['Focal', 'Softmax']
+
+        INPUT_SIZE = [112, 112], # support: [112, 112] and [224, 224]
+        RGB_MEAN = [0.5, 0.5, 0.5], # for normalize inputs to [-1, 1]
+        RGB_STD = [0.5, 0.5, 0.5],
+        EMBEDDING_SIZE = 512, # feature dimension
+        BATCH_SIZE = 512,
+        DROP_LAST = True, # whether drop the last batch to ensure consistent batch_norm statistics
+        LR = 0.1, # initial LR
+        NUM_EPOCH = 120, # total epoch number (use the firt 1/25 epochs to warm up)  *-- change from 125
+        WEIGHT_DECAY = 5e-4, # do not apply to batch_norm parameters
+        MOMENTUM = 0.9,
+        STAGES = [30, 60, 90], # epoch stages to decay learning rate  *-- Change from [35, 65, 95]
+
+        DEVICE = torch.device("cuda:0" if torch.cuda.is_available() else "cpu"),
+        MULTI_GPU = True, # flag to use multiple GPUs; if you choose to train with single GPU, you should first run "export CUDA_VISILE_DEVICES=device_id" to specify the GPU card you want to use
+        GPU_ID = [0, 1, 2, 3], # specify your GPU ids  *-- Original: [0, 1, 2, 3]; for debugging - change to [0]
+        PIN_MEMORY = True,
+        NUM_WORKERS = 2,
+        BLUR = 0,
+        BLUR_MAX = cfg_blurs[60],
+        SAVE_CHECKPOINT_EVERY=10,
     ),
 
 
