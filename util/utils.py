@@ -1,6 +1,7 @@
 import torch
 import torchvision.transforms as transforms
 import torch.nn.functional as F
+from PIL import ImageFilter
 
 from .verification import evaluate
 
@@ -54,8 +55,11 @@ def make_weights_for_balanced_classes(images, nclasses):
 
 
 def get_val_pair(path, name):
-    carray = bcolz.carray(rootdir = os.path.join(path, name), mode = 'r')
-    issame = np.load('{}/{}_list.npy'.format(path, name))
+    # carray = bcolz.carray(rootdir = os.path.join(path, name), mode = 'r')
+    # issame = np.load('{}/{}_list.npy'.format(path, name))
+
+    carray = np.load(os.path.join(path, f"{name}.npy"))
+    issame = np.load(os.path.join(path, f"{name}_list.npy"), allow_pickle=True)
 
     return carray, issame
 
@@ -151,8 +155,10 @@ ccrop = transforms.Compose([
         ])
 
 
-def ccrop_batch(imgs_tensor):
+def ccrop_batch(imgs_tensor, blur=None):
     ccropped_imgs = torch.empty_like(imgs_tensor)
+    if blur:
+        ccrop.transforms.insert(2, GaussianBlur(blur))
     for i, img_ten in enumerate(imgs_tensor):
         ccropped_imgs[i] = ccrop(img_ten)
 
@@ -174,7 +180,7 @@ def gen_plot(fpr, tpr):
     return buf
 
 
-def perform_val(multi_gpu, device, embedding_size, batch_size, backbone, carray, issame, nrof_folds = 10, tta = True):
+def perform_val(multi_gpu, device, embedding_size, batch_size, backbone, carray, issame, nrof_folds = 10, tta = True, blur = None):
     if multi_gpu:
         backbone = backbone.module # unpackage model from DataParallel
         backbone = backbone.to(device)
@@ -188,23 +194,23 @@ def perform_val(multi_gpu, device, embedding_size, batch_size, backbone, carray,
         while idx + batch_size <= len(carray):
             batch = torch.tensor(carray[idx:idx + batch_size][:, [2, 1, 0], :, :])
             if tta:
-                ccropped = ccrop_batch(batch)
+                ccropped = ccrop_batch(batch, blur)
                 fliped = hflip_batch(ccropped)
                 emb_batch = backbone(ccropped.to(device)).cpu() + backbone(fliped.to(device)).cpu()
                 embeddings[idx:idx + batch_size] = l2_norm(emb_batch)
             else:
-                ccropped = ccrop_batch(batch)
+                ccropped = ccrop_batch(batch, blur)
                 embeddings[idx:idx + batch_size] = l2_norm(backbone(ccropped.to(device))).cpu()
             idx += batch_size
         if idx < len(carray):
             batch = torch.tensor(carray[idx:])
             if tta:
-                ccropped = ccrop_batch(batch)
+                ccropped = ccrop_batch(batch, blur)
                 fliped = hflip_batch(ccropped)
                 emb_batch = backbone(ccropped.to(device)).cpu() + backbone(fliped.to(device)).cpu()
                 embeddings[idx:] = l2_norm(emb_batch)
             else:
-                ccropped = ccrop_batch(batch)
+                ccropped = ccrop_batch(batch, blur)
                 embeddings[idx:] = l2_norm(backbone(ccropped.to(device))).cpu()
 
     tpr, fpr, accuracy, best_thresholds = evaluate(embeddings, issame, nrof_folds)
@@ -261,3 +267,30 @@ def save_checkpoint(state, is_best=False, filename='checkpoint.pth.tar'):
     torch.save(state, filename)
     if is_best:
         shutil.copyfile(filename, filename.replace('checkpoint', 'model_best'))
+
+
+class GaussianBlur(object):
+    """Apply Gaussian blur filter with the given sigma to the input PIL Image.
+    Args:
+        sigma (int): Desired Gaussian blur level sigma
+
+    Taken from: W:/dannyh/work/code/PyTorch/vggface2_lookdir/datasets/custom_transforms.
+   """
+
+    def __init__(self, sigma):
+        assert isinstance(sigma, int)
+        self.sigma = sigma
+
+    def __call__(self, img):
+        """
+        Args:
+            img (PIL Image): Image to be scaled.
+        Returns:
+            PIL Image: Rescaled image.
+        """
+        img = img.filter(ImageFilter.GaussianBlur(radius=self.sigma))
+
+        return img
+
+    def __repr__(self):
+        return self.__class__.__name__ + '(sigma={0})'.format(self.sigma)
